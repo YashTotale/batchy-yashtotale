@@ -1,0 +1,10 @@
+{
+  "name": "Batchy",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "postCreateCommand": "npm install",
+  "forwardPorts": [5173, 3001],
+  "portsAttributes": {
+    "5173": { "label": "Batchy web", "onAutoForward": "openBrowser" },
+    "3001": { "label": "Batchy API" }
+  }
+}

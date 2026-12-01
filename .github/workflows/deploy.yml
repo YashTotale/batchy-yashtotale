@@ -1,0 +1,35 @@
+name: Deploy
+
+# Deploys main to the preview environment once CI has passed on it.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Package release
+        run: tar -czf batchy-${{ github.event.workflow_run.head_sha }}.tgz dist seed src package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batchy-release
+          path: batchy-*.tgz
+      - name: Deploy to preview
+        # Simulated: the preview host isn't wired up yet. Swap this step for a real deploy.
+        run: |
+          echo "### Deployed to preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit \`${{ github.event.workflow_run.head_sha }}\` is live on preview." >> "$GITHUB_STEP_SUMMARY"

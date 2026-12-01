@@ -1,0 +1,83 @@
+[
+  {
+    "id": "RF-2609-B",
+    "product": "Chicken stock",
+    "status": "released",
+    "startedAt": "2026-11-20T13:45:00.000Z",
+    "endedAt": "2026-11-20T17:45:00.000Z",
+    "steps": [
+      {
+        "seq": 1,
+        "name": "Cook",
+        "sensorId": "S-101",
+        "specMinC": 82,
+        "specMaxC": 90,
+        "startedAt": "2026-11-20T14:00:00.000Z",
+        "endedAt": "2026-11-20T15:00:00.000Z"
+      },
+      {
+        "seq": 2,
+        "name": "Cold hold",
+        "sensorId": "S-201",
+        "specMinC": 2,
+        "specMaxC": 8,
+        "startedAt": "2026-11-20T15:30:00.000Z",
+        "endedAt": "2026-11-20T17:30:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "RF-2610-C",
+    "product": "Vegetable broth",
+    "status": "released",
+    "startedAt": "2026-11-23T13:45:00.000Z",
+    "endedAt": "2026-11-23T17:45:00.000Z",
+    "steps": [
+      {
+        "seq": 1,
+        "name": "Cook",
+        "sensorId": "S-101",
+        "specMinC": 82,
+        "specMaxC": 90,
+        "startedAt": "2026-11-23T14:00:00.000Z",
+        "endedAt": "2026-11-23T15:00:00.000Z"
+      },
+      {
+        "seq": 2,
+        "name": "Cold hold",
+        "sensorId": "S-201",
+        "specMinC": 2,
+        "specMaxC": 8,
+        "startedAt": "2026-11-23T15:30:00.000Z",
+        "endedAt": "2026-11-23T17:30:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "RF-2611-A",
+    "product": "Chicken stock",
+    "status": "awaiting_qa",
+    "startedAt": "2026-11-24T13:45:00.000Z",
+    "endedAt": "2026-11-24T17:45:00.000Z",
+    "steps": [
+      {
+        "seq": 1,
+        "name": "Cook",
+        "sensorId": "S-101",
+        "specMinC": 82,
+        "specMaxC": 90,
+        "startedAt": "2026-11-24T14:00:00.000Z",
+        "endedAt": "2026-11-24T15:00:00.000Z"
+      },
+      {
+        "seq": 2,
+        "name": "Cold hold",
+        "sensorId": "S-201",
+        "specMinC": 2,
+        "specMaxC": 8,
+        "startedAt": "2026-11-24T15:30:00.000Z",
+        "endedAt": "2026-11-24T17:30:00.000Z"
+      }
+    ]
+  }
+]

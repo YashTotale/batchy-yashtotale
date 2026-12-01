@@ -1,0 +1,14 @@
+[
+  {
+    "id": "S-101",
+    "name": "Kettle 1 probe",
+    "spanMinC": 0,
+    "spanMaxC": 150
+  },
+  {
+    "id": "S-201",
+    "name": "Cold room 2 probe",
+    "spanMinC": -20,
+    "spanMaxC": 80
+  }
+]
