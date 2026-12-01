@@ -97,6 +97,6 @@ export function getSensor(db: Db, id: string): Sensor | undefined {
 /** Raw readings for a sensor between two timestamps, inclusive. */
 export function getReadings(db: Db, sensorId: string, from: string, to: string): ReadingRow[] {
   return db
-    .prepare("SELECT * FROM readings WHERE sensor_id = ? AND ts >= ? AND ts <= ? ORDER BY id")
+    .prepare("SELECT * FROM readings WHERE sensor_id = ? AND ts >= ? AND ts <= ? ORDER BY ts, id")
     .all(sensorId, from, to) as unknown as ReadingRow[];
 }

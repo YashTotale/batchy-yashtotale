@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Batch, BatchDetail, Reading, StepDetail } from "../../shared/types.ts";
+import type { Batch, BatchDetail, Excursion, Reading, StepDetail } from "../../shared/types.ts";
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(path);
@@ -20,4 +20,10 @@ export const useStepReadings = (id: number) =>
   useQuery({
     queryKey: ["steps", id, "readings"],
     queryFn: () => getJson<Reading[]>(`/api/steps/${id}/readings`),
+  });
+
+export const useStepExcursions = (id: number) =>
+  useQuery({
+    queryKey: ["steps", id, "excursions"],
+    queryFn: () => getJson<Excursion[]>(`/api/steps/${id}/excursions`),
   });

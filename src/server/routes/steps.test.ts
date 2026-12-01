@@ -1,4 +1,4 @@
-import type { BatchDetail, Reading, StepDetail } from "../../shared/types.ts";
+import type { BatchDetail, Excursion, Reading, StepDetail } from "../../shared/types.ts";
 import { startTestServer, type TestServer } from "../test-helpers.ts";
 
 let api: TestServer;
@@ -43,5 +43,22 @@ describe("GET /api/steps/:id/readings", () => {
       expect(r.celsius).toBeGreaterThan(80);
       expect(r.celsius).toBeLessThan(92);
     }
+  });
+});
+
+describe("GET /api/steps/:id/excursions", () => {
+  it("summarizes the cold hold in observation order, excluding invalid signals and gaps", async () => {
+    const batch = await api.get<BatchDetail>("/api/batches/RF-2611-A");
+    const step = batch.body.steps.find((s) => s.name === "Cold hold")!;
+    const { body } = await api.get<Excursion[]>(`/api/steps/${step.id}/excursions`);
+
+    expect(body.map((e) => [
+      e.startedAt.slice(11, 19), e.endedAt.slice(11, 19), e.durationSeconds, e.direction, e.peakCelsius,
+    ])).toEqual([
+      ["15:52:00", "15:52:00", 0, "high", 8.6],
+      ["16:05:00", "16:11:30", 390, "high", 9.4],
+      ["16:45:00", "16:47:30", 150, "low", 1.4],
+      ["17:00:00", "17:00:00", 0, "high", 8.3],
+    ]);
   });
 });

@@ -36,12 +36,36 @@ export function stepsRouter(db: Db): Router {
 
   router.get("/:id/excursions", (req, res) => {
     const step = getStep(db, Number(req.params.id));
-    if (!step) {
+    const sensor = step && getSensor(db, step.sensorId);
+    if (!step || !sensor) {
       res.status(404).json({ error: "Step not found" });
       return;
     }
-    // TODO(BAT-142): summarize the step's temperature excursions for QA.
     const excursions: Excursion[] = [];
+    let current: Excursion | undefined;
+    const to = step.endedAt ?? new Date().toISOString();
+    for (const reading of getReadings(db, sensor.id, step.startedAt, to)) {
+      if (reading.raw_ma < 4 || reading.raw_ma > 20) {
+        current = undefined;
+        continue;
+      }
+      const celsius = maToCelsius(reading.raw_ma, sensor);
+      if (celsius >= step.specMinC && celsius <= step.specMaxC) {
+        current = undefined;
+        continue;
+      }
+
+      const direction = celsius > step.specMaxC ? "high" : "low";
+      // Allow one missing sample at the nominal 30-second cadence.
+      if (!current || current.direction !== direction || Date.parse(reading.ts) - Date.parse(current.endedAt) > 60_000) {
+        current = { startedAt: reading.ts, endedAt: reading.ts, durationSeconds: 0, direction, peakCelsius: celsius };
+        excursions.push(current);
+      } else {
+        current.endedAt = reading.ts;
+        current.durationSeconds = (Date.parse(reading.ts) - Date.parse(current.startedAt)) / 1000;
+        current.peakCelsius = direction === "high" ? Math.max(current.peakCelsius, celsius) : Math.min(current.peakCelsius, celsius);
+      }
+    }
     res.json(excursions);
   });
 

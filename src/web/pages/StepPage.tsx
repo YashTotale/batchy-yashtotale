@@ -1,4 +1,4 @@
-import { useStep, useStepReadings } from "../lib/api.ts";
+import { useStep, useStepExcursions, useStepReadings } from "../lib/api.ts";
 import { links } from "../lib/router.ts";
 import { formatPlantClock, formatPlantTime } from "../lib/time.ts";
 import { Layout, type Crumb } from "../components/Layout.tsx";
@@ -6,6 +6,7 @@ import { QueryState } from "../components/QueryState.tsx";
 
 export function StepPage({ stepId }: { stepId: number }) {
   const step = useStep(stepId);
+  const excursions = useStepExcursions(stepId);
   const readings = useStepReadings(stepId);
 
   const crumbs: Crumb[] = [{ label: "Batches", href: links.batches() }];
@@ -44,6 +45,46 @@ export function StepPage({ stepId }: { stepId: number }) {
                 <div className="value">{s.endedAt ? formatPlantTime(s.endedAt) : "In progress"}</div>
               </div>
             </div>
+
+            <section className="card">
+              <div className="card-header">
+                <h2>Temperature excursions</h2>
+              </div>
+              <QueryState query={excursions}>
+                {(rows) => rows.length === 0 ? (
+                  <p className="state">No temperature excursions observed.</p>
+                ) : (
+                  <div className="scroll">
+                    <table aria-label="Temperature excursions">
+                      <thead>
+                        <tr>
+                          <th>First reading</th>
+                          <th>Last reading</th>
+                          <th className="num">Duration</th>
+                          <th className="num">Peak</th>
+                          <th className="num">Outside spec</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((e, i) => {
+                          const high = e.direction === "high";
+                          const deviation = high ? e.peakCelsius - s.specMaxC : s.specMinC - e.peakCelsius;
+                          return (
+                            <tr key={i}>
+                              <td>{formatPlantTime(e.startedAt)}</td>
+                              <td>{formatPlantTime(e.endedAt)}</td>
+                              <td className="num">{e.durationSeconds} s</td>
+                              <td className="num">{e.peakCelsius.toFixed(2)} °C</td>
+                              <td className="num">{deviation.toFixed(2)} °C {high ? "above" : "below"}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </QueryState>
+            </section>
 
             <div className="card">
               <div className="card-header">
