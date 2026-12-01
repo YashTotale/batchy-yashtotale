@@ -45,11 +45,19 @@ export interface Reading {
   celsius: number;
 }
 
-/** A period during a step when the temperature was outside the step's spec. */
-export interface Excursion {
+export const SIGNAL_MIN_MA = 4;
+export const SIGNAL_MAX_MA = 20;
+
+export function isSignalOutOfRange(rawMa: number): boolean {
+  return rawMa < SIGNAL_MIN_MA || rawMa > SIGNAL_MAX_MA;
+}
+
+export type Excursion = {
   startedAt: string;
   endedAt: string;
   durationSeconds: number;
   direction: "high" | "low";
-  peakCelsius: number;
-}
+} & (
+  | { kind: "temperature"; peakCelsius: number }
+  | { kind: "signal"; peakMa: number }
+);

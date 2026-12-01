@@ -1,3 +1,4 @@
+import { isSignalOutOfRange, SIGNAL_MAX_MA, SIGNAL_MIN_MA } from "../../shared/types.ts";
 import { useStep, useStepExcursions, useStepReadings } from "../lib/api.ts";
 import { links } from "../lib/router.ts";
 import { formatPlantClock, formatPlantTime } from "../lib/time.ts";
@@ -48,34 +49,42 @@ export function StepPage({ stepId }: { stepId: number }) {
 
             <section className="card">
               <div className="card-header">
-                <h2>Temperature excursions</h2>
+                <h2>Temperature and signal excursions</h2>
               </div>
               <QueryState query={excursions}>
                 {(rows) => rows.length === 0 ? (
-                  <p className="state">No temperature excursions observed.</p>
+                  <p className="state">No temperature or signal excursions observed.</p>
                 ) : (
                   <div className="scroll">
-                    <table aria-label="Temperature excursions">
+                    <table aria-label="Temperature and signal excursions">
                       <thead>
                         <tr>
+                          <th>Type</th>
                           <th>First reading</th>
                           <th>Last reading</th>
                           <th className="num">Duration</th>
                           <th className="num">Peak</th>
-                          <th className="num">Outside spec</th>
+                          <th className="num">Outside range</th>
                         </tr>
                       </thead>
                       <tbody>
                         {rows.map((e, i) => {
                           const high = e.direction === "high";
-                          const deviation = high ? e.peakCelsius - s.specMaxC : s.specMinC - e.peakCelsius;
+                          const signal = e.kind === "signal";
+                          const peak = signal ? e.peakMa : e.peakCelsius;
+                          const min = signal ? SIGNAL_MIN_MA : s.specMinC;
+                          const max = signal ? SIGNAL_MAX_MA : s.specMaxC;
+                          const deviation = high ? peak - max : min - peak;
+                          const unit = signal ? "mA" : "°C";
+                          const digits = signal ? 3 : 2;
                           return (
                             <tr key={i}>
+                              <td>{signal ? "Signal" : "Temperature"}</td>
                               <td>{formatPlantTime(e.startedAt)}</td>
                               <td>{formatPlantTime(e.endedAt)}</td>
                               <td className="num">{e.durationSeconds} s</td>
-                              <td className="num">{e.peakCelsius.toFixed(2)} °C</td>
-                              <td className="num">{deviation.toFixed(2)} °C {high ? "above" : "below"}</td>
+                              <td className="num">{peak.toFixed(digits)} {unit}</td>
+                              <td className="num">{deviation.toFixed(digits)} {unit} {high ? "above" : "below"}</td>
                             </tr>
                           );
                         })}
@@ -104,12 +113,13 @@ export function StepPage({ stepId }: { stepId: number }) {
                       </thead>
                       <tbody>
                         {rows.map((r, i) => {
-                          const outOfSpec = r.celsius < s.specMinC || r.celsius > s.specMaxC;
+                          const signalFault = isSignalOutOfRange(r.rawMa);
+                          const outOfSpec = signalFault || r.celsius < s.specMinC || r.celsius > s.specMaxC;
                           return (
                             <tr key={i} className={outOfSpec ? "out-of-spec" : undefined}>
                               <td>{formatPlantClock(r.ts)}</td>
                               <td className="num">{r.rawMa.toFixed(3)}</td>
-                              <td className="num">{r.celsius.toFixed(2)}</td>
+                              <td className="num">{signalFault ? "Out of signal range" : r.celsius.toFixed(2)}</td>
                             </tr>
                           );
                         })}

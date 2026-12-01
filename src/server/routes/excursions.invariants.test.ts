@@ -23,9 +23,14 @@ describe("GET /api/steps/:id/excursions invariants", () => {
 
       for (const e of body) {
         const where = `step ${step.id} (${step.name}), excursion starting ${e.startedAt}`;
-        // A temperature outside the sensor's calibrated span can't have been measured.
-        expect(e.peakCelsius, `${where}: peak below sensor span`).toBeGreaterThanOrEqual(detail.sensor.spanMinC);
-        expect(e.peakCelsius, `${where}: peak above sensor span`).toBeLessThanOrEqual(detail.sensor.spanMaxC);
+        if (e.kind === "signal") {
+          if (e.direction === "high") expect(e.peakMa, where).toBeGreaterThan(20);
+          else expect(e.peakMa, where).toBeLessThan(4);
+        } else {
+          // A temperature outside the sensor's calibrated span can't have been measured.
+          expect(e.peakCelsius, `${where}: peak below sensor span`).toBeGreaterThanOrEqual(detail.sensor.spanMinC);
+          expect(e.peakCelsius, `${where}: peak above sensor span`).toBeLessThanOrEqual(detail.sensor.spanMaxC);
+        }
 
         expect(e.startedAt <= e.endedAt, `${where}: ends before it starts`).toBe(true);
         expect(e.startedAt >= step.startedAt, `${where}: starts before the step`).toBe(true);

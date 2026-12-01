@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { Db } from "../db/index.ts";
 import { getReadings, getSensor, getStep } from "../db/queries.ts";
 import { maToCelsius } from "../sensors/convert.ts";
-import type { Excursion, Reading, StepDetail } from "../../shared/types.ts";
+import { isSignalOutOfRange, SIGNAL_MAX_MA, type Excursion, type Reading, type StepDetail } from "../../shared/types.ts";
 
 export function stepsRouter(db: Db): Router {
   const router = Router();
@@ -45,25 +45,27 @@ export function stepsRouter(db: Db): Router {
     let current: Excursion | undefined;
     const to = step.endedAt ?? new Date().toISOString();
     for (const reading of getReadings(db, sensor.id, step.startedAt, to)) {
-      if (reading.raw_ma < 4 || reading.raw_ma > 20) {
-        current = undefined;
-        continue;
-      }
-      const celsius = maToCelsius(reading.raw_ma, sensor);
-      if (celsius >= step.specMinC && celsius <= step.specMaxC) {
+      const signal = isSignalOutOfRange(reading.raw_ma);
+      const value = signal ? reading.raw_ma : maToCelsius(reading.raw_ma, sensor);
+      if (!signal && value >= step.specMinC && value <= step.specMaxC) {
         current = undefined;
         continue;
       }
 
-      const direction = celsius > step.specMaxC ? "high" : "low";
+      const kind = signal ? "signal" : "temperature";
+      const direction = value > (signal ? SIGNAL_MAX_MA : step.specMaxC) ? "high" : "low";
       // Allow one missing sample at the nominal 30-second cadence.
-      if (!current || current.direction !== direction || Date.parse(reading.ts) - Date.parse(current.endedAt) > 60_000) {
-        current = { startedAt: reading.ts, endedAt: reading.ts, durationSeconds: 0, direction, peakCelsius: celsius };
+      if (!current || current.kind !== kind || current.direction !== direction ||
+          Date.parse(reading.ts) - Date.parse(current.endedAt) > 60_000) {
+        const period = { startedAt: reading.ts, endedAt: reading.ts, durationSeconds: 0, direction } as const;
+        current = signal ? { ...period, kind: "signal", peakMa: value } : { ...period, kind: "temperature", peakCelsius: value };
         excursions.push(current);
       } else {
         current.endedAt = reading.ts;
         current.durationSeconds = (Date.parse(reading.ts) - Date.parse(current.startedAt)) / 1000;
-        current.peakCelsius = direction === "high" ? Math.max(current.peakCelsius, celsius) : Math.min(current.peakCelsius, celsius);
+        const extreme = direction === "high" ? Math.max : Math.min;
+        if (current.kind === "signal") current.peakMa = extreme(current.peakMa, value);
+        else current.peakCelsius = extreme(current.peakCelsius, value);
       }
     }
     res.json(excursions);
